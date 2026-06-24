@@ -63,7 +63,9 @@ onMounted(() => {
           <div
             :class="[
               'absolute -top-[34.5rem] -left-[30rem] w-[60rem] h-[60rem] opacity-40',
-              theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle',
+              theme.grayscale
+                ? 'bg-shadow-circle-grayscale'
+                : 'bg-shadow-circle',
             ]"
           />
           <LogoIcon
@@ -75,7 +77,9 @@ onMounted(() => {
           <div
             :class="[
               'absolute -top-[17.5rem] -left-[15.5rem] w-[60rem] h-[60rem] opacity-20',
-              theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle',
+              theme.grayscale
+                ? 'bg-shadow-circle-grayscale'
+                : 'bg-shadow-circle',
             ]"
           />
         </div>

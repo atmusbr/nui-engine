@@ -30,7 +30,10 @@ const valueClass = computed(() => {
       <span>{{ title }}</span>
     </div>
     <div
-      :class="['flex items-center justify-center py-1 px-2 rounded', valueClass]"
+      :class="[
+        'flex items-center justify-center py-1 px-2 rounded',
+        valueClass,
+      ]"
     >
       {{ value }}
     </div>
