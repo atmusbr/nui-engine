@@ -9,7 +9,7 @@ import { useNuiEvent } from "@composables/useNuiEvent";
 import Item from "@components/Item.vue";
 
 // Ícones
-import LogoIcon from "@icons/LogoIcon.vue";
+import Scribble from "@icons/Scribble.vue";
 
 const open = ref(false);
 const tank = ref(0);
@@ -54,7 +54,7 @@ onMounted(() => {
         class="absolute z-0 top-0 left-0 size-full bg-default pointer-events-none"
       >
         <div class="opacity-50">
-          <LogoIcon
+          <Scribble
             :class="[
               'absolute -top-[25rem] -left-[17.5rem] w-[50rem] h-[50rem] opacity-5',
               theme.grayscale ? 'text-white' : 'text-main',
@@ -68,7 +68,7 @@ onMounted(() => {
                 : 'bg-shadow-circle',
             ]"
           />
-          <LogoIcon
+          <Scribble
             :class="[
               'absolute -top-[29.5rem] -left-[25rem] w-[50rem] h-[50rem]',
               theme.grayscale ? 'text-white opacity-50' : 'text-main',

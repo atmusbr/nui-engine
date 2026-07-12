@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { theme } from "@stores/theme";
-import PumpIcon from "@icons/PumpIcon.vue";
+import Pump from "@icons/Pump.vue";
 
 const props = defineProps({
   title: {},
@@ -26,7 +26,7 @@ const valueClass = computed(() => {
     class="bg-from/40 flex items-center justify-between text-white/50 gap-4 px-7 py-5 rounded-md"
   >
     <div class="flex items-center gap-4 text-xl">
-      <PumpIcon class="w-4 h-4" />
+      <Pump class="w-4 h-4" />
       <span>{{ title }}</span>
     </div>
     <div
