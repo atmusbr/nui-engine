@@ -23,6 +23,9 @@ if (import.meta.env.DEV && isBrowser()) {
   // 2) Intercepta as chamadas NUI (https://<resource>/<callback>).
   const realFetch = window.fetch.bind(window);
   let themeCache = null;
+  let mockFuelTimer = null;
+  let mockTank = 68;
+  let mockPrice = 0;
 
   const getTheme = async () => {
     if (themeCache) return themeCache;
@@ -41,6 +44,47 @@ if (import.meta.env.DEV && isBrowser()) {
     Close: (body) => {
       console.log("[mock] Close", body);
       return {};
+    },
+    StartFuel: () => {
+      if (!mockFuelTimer) {
+        mockFuelTimer = setInterval(() => {
+          mockTank = Math.min(100, mockTank + 0.1);
+          mockPrice += 1.25;
+        send("Update", {
+            Tank: mockTank,
+            Price: mockPrice,
+            PricePerLiter: 1250,
+            Fueling: true,
+            CanPay: false,
+          CanContinue: false,
+          });
+        }, 100);
+      }
+      return { Ok: true };
+    },
+    StopFuel: () => {
+      clearInterval(mockFuelTimer);
+      mockFuelTimer = null;
+      send("Update", {
+        Fueling: false,
+        CanPay: mockPrice > 0,
+        CanContinue: mockTank < 100,
+      });
+      return { Ok: true };
+    },
+    PayFuel: () => {
+      console.log("[mock] PayFuel");
+      clearInterval(mockFuelTimer);
+      mockFuelTimer = null;
+      setTimeout(() => send("Close"), 0);
+      return { Ok: true };
+    },
+    CancelFuel: () => {
+      console.log("[mock] CancelFuel");
+      clearInterval(mockFuelTimer);
+      mockFuelTimer = null;
+      setTimeout(() => send("Close"), 0);
+      return { Ok: true };
     },
   };
 
@@ -96,8 +140,8 @@ if (import.meta.env.DEV && isBrowser()) {
   };
 
   const seed = () => {
-    send("Open");
-    send("Update", { Tank: 68, Price: 340, PricePerLiter: 1250 });
+    send("Open", { Fueling: false, CanPay: false, CanContinue: false });
+    send("Update", { Tank: 68, Price: 0, PricePerLiter: 1250, Fueling: false, CanPay: false, CanContinue: false });
 
     console.log(
       [
