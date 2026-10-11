@@ -1,15 +1,11 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import registerTheme from "@utils/registerTheme";
 import formatNumber from "@utils/formatNumber";
 import fetchNui from "@utils/fetchNui";
 import { theme } from "@stores/theme";
 import { useNuiEvent } from "@composables/useNuiEvent";
 
-// Componentes
-import Item from "@components/Item.vue";
-
-// Ícones
 import Scribble from "@icons/Scribble.vue";
 
 const open = ref(false);
@@ -21,6 +17,26 @@ const canPay = ref(false);
 const canContinue = ref(false);
 const busy = ref(false);
 const error = ref("");
+
+const statusLabel = computed(() => {
+  if (fueling.value) return "ABASTECENDO"
+  if (canPay.value && !canContinue.value) return "TANQUE COMPLETO"
+  if (canContinue.value) return "PAUSADO"
+  return "PRONTO"
+});
+
+const statusDescription = computed(() => {
+  if (fueling.value) return "O valor é atualizado em tempo real"
+  if (canPay.value && !canContinue.value) return "Confira o total e finalize o pagamento"
+  if (canContinue.value) return "Continue ou pague o valor atual"
+  return "Inicie o abastecimento quando estiver pronto"
+});
+
+const mainActionLabel = computed(() => (
+  canContinue.value ? "CONTINUAR ABASTECIMENTO" : "ABASTECER"
+));
+
+const tankProgress = computed(() => Math.max(0, Math.min(100, Number(tank.value) || 0)));
 
 const updateState = (payload = {}) => {
   tank.value = payload.Tank ?? tank.value;
@@ -139,68 +155,95 @@ onMounted(() => {
     <Transition name="fade-left">
       <div
         v-if="open"
-        class="absolute bottom-16 left-16 z-50 w-96 flex flex-col items-stretch gap-2"
+        class="fuel-panel absolute bottom-16 left-16 z-50 w-96 flex flex-col items-stretch"
       >
-        <Item title="Combustível" :value="`${Math.floor(tank)}%`" />
-        <Item
-          variant="secondary"
-          title="Preço a pagar"
-          :value="`${theme.currency} ${Math.floor(price)}`"
-        />
-        <Item
-          variant="tertiary"
-          title="Preço por litro"
-          :value="`${theme.currency} ${formatNumber(Math.floor(pricePerLiter))}/L`"
-        />
-        <div
-          v-if="error"
-          class="px-5 py-3 rounded-md bg-red-500/20 text-red-100 text-sm text-center"
-        >
-          {{ error }}
+        <div class="fuel-heading">
+          <span class="fuel-kicker">ABASTECIMENTO</span>
+          <div class="fuel-status">
+            <span
+              :class="[
+                'status-dot',
+                fueling ? 'is-active' : canContinue ? 'is-paused' : '',
+              ]"
+            />
+            <strong>{{ statusLabel }}</strong>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5 mt-1">
+        <div class="fuel-overview">
+          <div class="fuel-hud">
+            <div class="fuel-readout">
+              <div class="fuel-readout-heading">
+                <div>
+                  <span>COMBUSTÍVEL</span>
+                  <p>{{ statusDescription }}</p>
+                </div>
+                <strong>{{ Math.floor(tank) }}<small>%</small></strong>
+              </div>
+
+              <div class="fuel-horizontal-gauge">
+                <span class="fuel-gauge-mark fuel-gauge-start">E</span>
+                <div class="fuel-horizontal-track">
+                  <div class="fuel-horizontal-fill" :style="{ width: `${tankProgress}%` }" />
+                </div>
+                <span class="fuel-gauge-mark fuel-gauge-end">F</span>
+              </div>
+
+              <div class="fuel-readout-prices">
+                <div class="fuel-price-total">
+                  <span>A PAGAR</span>
+                  <strong>{{ theme.currency }} {{ Math.floor(price) }}</strong>
+                </div>
+                <div class="fuel-price-liter">
+                  <span>POR LITRO</span>
+                  <strong>{{ theme.currency }} {{ formatNumber(Math.floor(pricePerLiter)) }}/L</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fuel-actions">
           <button
-            v-if="!fueling && (!canPay || canContinue)"
+            v-if="fueling || !canPay || canContinue"
             type="button"
             :disabled="busy"
-            class="col-span-2 min-h-14 px-4 py-3 rounded-md font-bold text-base leading-tight transition-all hover:brightness-110 disabled:opacity-50"
+            class="action-button action-primary"
             :class="theme.grayscale ? 'bg-white text-from' : 'bg-main text-mainText'"
-            @click="callFuelAction('StartFuel')"
+            @click="callFuelAction(fueling ? 'StopFuel' : 'StartFuel')"
           >
-            {{ canContinue ? 'CONTINUAR ABASTECIMENTO' : 'ABASTECER' }}
+            {{ fueling ? 'PARAR' : mainActionLabel }}
           </button>
+          <div v-else class="action-placeholder">
+            <span>ABASTECIMENTO FINALIZADO</span>
+          </div>
+
           <button
-            v-if="fueling"
             type="button"
-            :disabled="busy"
-            class="col-span-2 min-h-14 px-4 py-3 rounded-md font-bold text-base leading-tight transition-all hover:brightness-110 disabled:opacity-50"
-            :class="theme.grayscale ? 'bg-white text-from' : 'bg-main text-mainText'"
-            @click="callFuelAction('StopFuel')"
-          >
-            PARAR
-          </button>
-          <button
-            v-if="canPay"
-            type="button"
-            :disabled="busy || price <= 0"
-            class="col-span-1 min-h-14 px-4 py-3 rounded-md font-bold text-base leading-tight transition-all hover:brightness-110 disabled:opacity-50"
-            :class="theme.grayscale ? 'bg-white text-from' : 'bg-secondary text-from'"
+            :disabled="busy || !canPay || price <= 0"
+            class="action-button action-payment"
+            :class="[
+              canPay && price > 0
+                ? (theme.grayscale ? 'bg-white text-from' : 'bg-secondary text-from')
+                : 'bg-from/60 text-white/45',
+              canPay && price > 0 ? 'is-ready' : 'is-disabled',
+            ]"
             @click="callFuelAction('PayFuel')"
           >
-            {{ busy ? 'PROCESSANDO...' : 'PAGAR' }}
+            {{ busy && canPay ? 'PROCESSANDO...' : 'PAGAR' }}
           </button>
+
           <button
-            v-if="open"
             type="button"
             :disabled="busy"
-            :class="[
-              'min-h-14 px-4 py-3 rounded-md font-bold text-base leading-tight bg-from/70 text-white/70 transition-all hover:bg-from disabled:opacity-50',
-              canPay || canContinue ? 'col-span-1' : 'col-span-2',
-            ]"
+            class="action-button action-cancel bg-from/70 text-white/70"
             @click="callFuelAction('CancelFuel')"
           >
             CANCELAR
           </button>
+        </div>
+
+        <div :class="['fuel-error', { 'has-error': error }]">
+          {{ error }}
         </div>
       </div>
     </Transition>
