@@ -46,23 +46,25 @@ if (import.meta.env.DEV && isBrowser()) {
       return {};
     },
     StartFuel: () => {
-      if (!mockFuelTimer) {
-        mockFuelTimer = setInterval(() => {
-          mockTank = Math.min(100, mockTank + 0.1);
-          mockPrice += 1.25;
+      if (mockFuelTimer || mockTank >= 100) return false;
+
+      mockFuelTimer = setInterval(() => {
+        mockTank = Math.min(100, mockTank + 0.1);
+        mockPrice += 1.25;
         send("Update", {
-            Tank: mockTank,
-            Price: mockPrice,
-            PricePerLiter: 1250,
-            Fueling: true,
-            CanPay: false,
+          Tank: mockTank,
+          Price: mockPrice,
+          PricePerLiter: 1250,
+          Fueling: true,
+          CanPay: false,
           CanContinue: false,
-          });
-        }, 100);
-      }
-      return { Ok: true };
+        });
+      }, 100);
+      return true;
     },
     StopFuel: () => {
+      if (!mockFuelTimer) return false;
+
       clearInterval(mockFuelTimer);
       mockFuelTimer = null;
       send("Update", {
@@ -70,21 +72,21 @@ if (import.meta.env.DEV && isBrowser()) {
         CanPay: mockPrice > 0,
         CanContinue: mockTank < 100,
       });
-      return { Ok: true };
+      return true;
     },
     PayFuel: () => {
+      if (mockFuelTimer || mockPrice <= 0) return false;
+
       console.log("[mock] PayFuel");
-      clearInterval(mockFuelTimer);
-      mockFuelTimer = null;
       setTimeout(() => send("Close"), 0);
-      return { Ok: true };
+      return true;
     },
     CancelFuel: () => {
       console.log("[mock] CancelFuel");
       clearInterval(mockFuelTimer);
       mockFuelTimer = null;
       setTimeout(() => send("Close"), 0);
-      return { Ok: true };
+      return true;
     },
   };
 

@@ -55,21 +55,12 @@ const callFuelAction = async (method) => {
 
   try {
     const response = await fetchNui(method);
-    if (!response?.Ok) {
-      error.value = response?.Reason === "payment"
-        ? "Pagamento não aprovado. Tente novamente."
-        : "Não foi possível concluir esta ação.";
-      return;
-    }
+    if (response !== true) return;
 
     if (method === "StartFuel") {
       fueling.value = true;
       canPay.value = false;
       canContinue.value = false;
-    } else if (method === "StopFuel") {
-      fueling.value = false;
-      canPay.value = true;
-      canContinue.value = true;
     }
   } catch {
     error.value = "Não foi possível conectar ao abastecimento.";
